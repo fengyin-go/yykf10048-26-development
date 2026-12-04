@@ -94,5 +94,13 @@ def create_entry(module: str, payload: EntryPayload) -> ActionResult:
 @router.post("/{module}/{entry_id}/actions", response_model=ActionResult)
 def run_action(module: str, entry_id: int, payload: ActionPayload) -> ActionResult:
     service = require_service(module)
-    entry, message = service.run_action(entry_id, payload.action.strip())
+    # 平铺的额外字段（dispatcher_id、amount 等）与显式 params 合并，
+    # 显式 params 优先级更高。
+    params = {**(payload.model_extra or {}), **(payload.params or {})}
+    entry, message = service.run_action(
+        entry_id,
+        payload.action.strip(),
+        remark=payload.remark,
+        params=params,
+    )
     return ActionResult(ok=entry is not None, message=message, entry=entry)
